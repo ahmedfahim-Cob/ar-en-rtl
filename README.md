@@ -54,8 +54,12 @@ ar-en-rtl/
 ├── tests/
 │   └── fixbidi.test.mjs   # run with: node --test
 ├── SKILL.md               # the writing rules
+├── CHANGELOG.md           # what changed in each version
+├── LICENSE                # GPL-3.0
 └── README.md
 ```
+
+What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
 
@@ -84,7 +88,9 @@ node --test
 claude plugin validate .
 ```
 
-Bump `version` in `.claude-plugin/plugin.json`, then update the installed copy:
+Bump `version` in `.claude-plugin/plugin.json`, move the changes from
+`[Unreleased]` in `CHANGELOG.md` under the new version, then update the
+installed copy:
 
 ```powershell
 claude plugin marketplace update ar-en-rtl-marketplace
