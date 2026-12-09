@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ar-en-rtl-marketplace",
+  "owner": {
+    "name": "ahmedfahim-Cob"
+  },
+  "metadata": {
+    "description": "Installs the ar-en-rtl plugin: Arabic/English bilingual RTL for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "ar-en-rtl",
+      "source": "./",
+      "description": "Arabic/English bilingual RTL: rules for writing RTL-ready code, and a display fix that draws chat replies mixing Arabic and English in the right reading order."
+    }
+  ]
+}
