@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 ahmedfahim-Cob
+
 // Tests for the display fix in hooks/register.ts.
 // Run from the plugin folder with Node 23.6 or newer (it reads .ts directly):
 //   node --test

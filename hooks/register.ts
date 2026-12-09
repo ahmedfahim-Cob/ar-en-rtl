@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 ahmedfahim-Cob
+
 import type { Register } from 'claude-code'
 
 /**

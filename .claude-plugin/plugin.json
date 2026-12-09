@@ -6,6 +6,7 @@
   "author": {
     "name": "ahmedfahim-Cob"
   },
+  "license": "GPL-3.0-or-later",
   "keywords": ["arabic", "rtl", "bidi", "i18n", "bilingual", "css", "tailwind"],
   "skills": [
     "./"
