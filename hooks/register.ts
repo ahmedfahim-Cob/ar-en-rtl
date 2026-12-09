@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 ahmedfahim-Cob
 
-import type { Register } from 'claude-code'
+import type { Register, TurnStepChunk } from 'claude-code'
 
 /**
  * Display-only BiDi repair for chat text that mixes Arabic and English.
@@ -132,7 +132,141 @@ export function fixBidi(markdown: string): string {
     .join('\n')
 }
 
+/**
+ * The desktop app's task list and next-step box are drawn from Claude's own
+ * calls to these two tools, as recorded, in a box that is always laid out
+ * left to right, so no ui.render hook reaches them. Their text fields get the
+ * same marks as a chat line. Button labels are never touched: the app drops a
+ * button whose label holds an invisible character, and its question with it.
+ */
+// The marks a field opens and closes with when Claude wrote them as escape
+// text (a backslash and u200f, u2067 ... u2069) instead of as the characters.
+const ESCAPED_OPEN = /^\\u200[fF]\\u2067/
+const ESCAPED_CLOSE = /\\u2069$/
+
+/** One text field of a box tool: the escaped marks made real, then fixBidi. */
+function fixBoxText(text: string): string {
+  const unescaped = ESCAPED_OPEN.test(text)
+    ? RLM + RLI + text.replace(ESCAPED_OPEN, '').replace(ESCAPED_CLOSE, PDI)
+    : text
+  return fixBidi(unescaped)
+}
+
+const BOX_FIELDS: Record<string, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  mcp__ccd_turn__wrap_up: input => ({
+    ...input,
+    ...(typeof input.recap === 'string' && { recap: fixBoxText(input.recap) }),
+    ...(typeof input.ask === 'string' && { ask: fixBoxText(input.ask) }),
+  }),
+  mcp__ccd_turn__update_plan: input => ({
+    ...input,
+    ...(typeof input.intro === 'string' && { intro: fixBoxText(input.intro) }),
+    ...(Array.isArray(input.items) && {
+      items: input.items.map((item: unknown) =>
+        item !== null && typeof item === 'object' && typeof (item as { content?: unknown }).content === 'string'
+          ? { ...item, content: fixBoxText((item as { content: string }).content) }
+          : item,
+      ),
+    }),
+  }),
+}
+
+/**
+ * Asks Claude to write the marks itself. The hook below adds any that are
+ * missing, but in auto mode a call a hook changed makes the other calls of the
+ * same response go back to be reviewed, so a command sent beside an Arabic task
+ * list would be refused once. Marks Claude wrote leave the hook nothing to do.
+ */
+export const BOX_GUIDE = [
+  'Arabic in the task list and the next-step box (from the ar-en-rtl plugin):',
+  'where you have the tools mcp__ccd_turn__update_plan and mcp__ccd_turn__wrap_up,',
+  'the desktop app lays out what they show left to right whatever the language, so',
+  'an Arabic sentence that names anything in English comes out in the wrong order.',
+  'When you write Arabic in update_plan (intro, an item\'s content) or wrap_up',
+  '(recap, ask), open that field with the two characters U+200F U+2067 and close it',
+  'with U+2069: the characters themselves, never a backslash escape. Never put them',
+  'in a button label (the app drops a label that holds an invisible character), and',
+  'leave English fields as they are.',
+].join(' ')
+
+/**
+ * The notes Claude is handed as the session starts, with the guide added once.
+ * SessionStart, not prompt.compose: every Claude Code that runs this module
+ * knows it, and one that met an event it does not know would refuse the module.
+ */
+export function withBoxGuide(context: readonly string[] | undefined): string[] {
+  const notes = [...(context ?? [])]
+  return notes.includes(BOX_GUIDE) ? notes : [...notes, BOX_GUIDE]
+}
+
+/** A box tool's arguments with its text fields fixed; any other input as it came. */
+export function fixBoxInput(tool: string, input: unknown): unknown {
+  const fix = BOX_FIELDS[tool]
+  if (fix === undefined || input === null || typeof input !== 'object' || Array.isArray(input)) return input
+  return fix(input as Record<string, unknown>)
+}
+
+function parseWhole(json: string): unknown {
+  if (!json.trimEnd().endsWith('}')) return undefined
+  try {
+    return JSON.parse(json)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Passes a model response through, rewriting the arguments of a call to a box
+ * tool. A tool's arguments stream in as pieces of JSON text and are parsed when
+ * its block ends, so the pieces are held until they parse whole and then sent
+ * on as one piece. Anything that arrived meanwhile follows it, in order. Every
+ * other chunk passes at once, and a call whose JSON never parses, or that
+ * needs no marks, passes exactly as it came.
+ */
+export async function* fixBoxCalls(chunks: AsyncIterable<TurnStepChunk>): AsyncGenerator<TurnStepChunk> {
+  let held: { tool: string; index: number; json: string; chunks: TurnStepChunk[] } | null = null
+
+  for await (const chunk of chunks) {
+    if (held === null) {
+      yield chunk
+      if (chunk.kind === 'tool' && chunk.name in BOX_FIELDS) {
+        held = { tool: chunk.name, index: chunk.index, json: '', chunks: [] }
+      }
+      continue
+    }
+
+    held.chunks.push(chunk)
+    if (chunk.kind !== 'input' || chunk.index !== held.index) continue
+    held.json += chunk.json
+    const input = parseWhole(held.json)
+    if (input === undefined) continue
+
+    const fixed = JSON.stringify(fixBoxInput(held.tool, input))
+    if (fixed === JSON.stringify(input)) {
+      yield* held.chunks
+    } else {
+      const pieces = held.chunks.filter(c => c.kind === 'input' && c.index === held!.index)
+      yield { ...pieces[0]!, json: fixed } as TurnStepChunk
+      yield* held.chunks.filter(c => !pieces.includes(c))
+    }
+    held = null
+  }
+
+  if (held !== null) yield* held.chunks // never parsed whole: as it came
+}
+
 export const register: Register = on => {
+  on('classic.SessionStart', async ($, e, next) => {
+    const result = await next(e)
+    return { ...result, additionalContext: withBoxGuide(result.additionalContext) }
+  })
+
+  // Rewrites the box tools' calls as they stream in, before the app records
+  // and draws them. Returning nothing lets the response's result stand.
+  on('turn.step', async function* ($, e, next) {
+    yield* fixBoxCalls(next(e))
+  })
+
   // The terminal orders the letters itself; the marks are for the app's views.
   on('ui.render', { component: 'AssistantMessage' }, ($, e, next) => {
     if (e.surface === 'terminal') return next(e)

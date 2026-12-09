@@ -27,9 +27,28 @@ words are at least as many as English ones, or when it has three or more Arabic
 words (code, links and URLs not counted).
 
 Where it works: the desktop app (and VS Code / mobile, which draw the same
-way). The terminal orders letters itself, so the fix stays out of it. The
-next-step box and the task list are not drawn through this hook and are not
-fixed.
+way). The terminal orders letters itself, so the fix stays out of it.
+
+**The task list and the next-step box** (desktop app) are a different case.
+The app draws them from Claude's own calls to its `update_plan` and `wrap_up`
+tools, in a box that is always laid out left-to-right, so no drawing hook
+reaches them. So the marks go into those calls' text (the task list's heading
+and steps, the box's recap and question) as Claude writes them, and here,
+unlike in the chat, they are stored in the recorded call:
+
+- as a session starts, Claude is asked to write the marks itself;
+- a `turn.step` hook adds any that are missing, before the app records and
+  draws the call.
+
+Both, because in auto mode a call that a hook changed sends the other calls of
+the same response back to be reviewed: a command sent beside an Arabic task
+list would be refused once and sent again. Marks Claude wrote itself leave the
+hook nothing to change. Two things stay as they are:
+
+- **button labels**, never touched: the app drops a button whose label holds an
+  invisible character, and the question with it;
+- **alignment**: the marks put the words in the right order, but the box still
+  sits on the left.
 
 ## 2. Writing: RTL rules for code Claude writes
 
@@ -50,9 +69,10 @@ ar-en-rtl/
 │   └── marketplace.json   # lets this folder be added as a marketplace
 ├── hooks/
 │   ├── hooks.json         # { "modules": ["./register.ts"] }
-│   └── register.ts        # the display fix (fixBidi + two ui.render hooks)
-├── tests/
-│   └── fixbidi.test.mjs   # run with: node --test
+│   └── register.ts        # the display fix (fixBidi; ui.render, turn.step and SessionStart hooks)
+├── tests/                 # run with: node --test
+│   ├── fixbidi.test.mjs   # chat lines
+│   └── boxcalls.test.mjs  # task list and next-step box
 ├── SKILL.md               # the writing rules
 ├── CHANGELOG.md           # what changed in each version
 ├── LICENSE                # GPL-3.0

@@ -6,9 +6,30 @@ All notable changes to this plugin are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
 ### Added
 
+- **The task list and the next-step box** in the desktop app now read in the
+  right order too. The app draws them from Claude's `update_plan` and
+  `wrap_up` tool calls, in a box that is always left-to-right, so the
+  direction marks go into those calls' text (the task list's heading and
+  steps, the box's recap and question):
+  - as a session starts, Claude is asked to write the marks itself
+    (a `SessionStart` hook);
+  - a `turn.step` hook adds any that are missing, and turns marks written as
+    escape text at a field's ends into the real characters.
+
+  Claude writing them is what keeps auto mode quiet: a call a hook changed
+  sends the response's other calls back for review. Button labels are never
+  touched: the app drops a button whose label holds an invisible character.
+  The box stays left-aligned.
+- Tests for it (`tests/boxcalls.test.mjs`).
 - This changelog.
+
+### Removed
+
+- The known limit "the next-step box and the task list are not fixed".
 
 ## [1.1.1] - 2026-12-09
 
@@ -53,6 +74,7 @@ Never published: the writing skill alone, installed locally.
   LTR for phones, emails, URLs and code, Arabic typography, and mirrored
   directional icons.
 
-[Unreleased]: https://github.com/ahmedfahim-Cob/ar-en-rtl/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/ahmedfahim-Cob/ar-en-rtl/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ahmedfahim-Cob/ar-en-rtl/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ahmedfahim-Cob/ar-en-rtl/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ahmedfahim-Cob/ar-en-rtl/releases/tag/v1.1.0
