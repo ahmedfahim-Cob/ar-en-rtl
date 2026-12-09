@@ -6,6 +6,12 @@ All notable changes to this plugin are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- README: the Install section names the current version and the Claude Code
+  versions it was tested on, adds the one-command install, and has its own
+  Update steps, including restarting open sessions.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

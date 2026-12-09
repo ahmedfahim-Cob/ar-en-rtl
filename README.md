@@ -83,11 +83,21 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install
 
+The current version is **1.2.0**. It installs on Claude Code 2.1.281 and
+later, and was tested live in the desktop app (Claude Code 2.1.337).
+
 From GitHub:
 
 ```powershell
 claude plugin marketplace add ahmedfahim-Cob/ar-en-rtl
 claude plugin install ar-en-rtl@ar-en-rtl-marketplace
+```
+
+On a newer Claude Code whose `plugin install` has `--marketplace` (2.1.337
+does, 2.1.281 doesn't), one command does both:
+
+```powershell
+claude plugin install ar-en-rtl --marketplace ahmedfahim-Cob/ar-en-rtl
 ```
 
 Or from a local clone:
@@ -97,7 +107,21 @@ claude plugin marketplace add <path to your clone>
 claude plugin install ar-en-rtl@ar-en-rtl-marketplace
 ```
 
-New sessions load it.
+New sessions load it. A session that was already open keeps running without
+it until you restart it. `claude plugin list` shows the version you have.
+
+### Update
+
+To move an earlier version (1.1.x or older) to the latest:
+
+```powershell
+claude plugin marketplace update ar-en-rtl-marketplace
+claude plugin update ar-en-rtl@ar-en-rtl-marketplace
+```
+
+Then restart your open sessions: a running session keeps the version it started
+with. 1.2.0 is the first version that fixes the task list and the next-step
+box; [`CHANGELOG.md`](CHANGELOG.md) lists every change.
 
 ## Change it
 
@@ -110,12 +134,8 @@ claude plugin validate .
 
 Bump `version` in `.claude-plugin/plugin.json`, move the changes from
 `[Unreleased]` in `CHANGELOG.md` under the new version, then update the
-installed copy:
-
-```powershell
-claude plugin marketplace update ar-en-rtl-marketplace
-claude plugin update ar-en-rtl@ar-en-rtl-marketplace
-```
+installed copy as in [Update](#update). A copy installed from a local clone
+reads the clone's files, so it picks up the change without a push.
 
 ## License
 
