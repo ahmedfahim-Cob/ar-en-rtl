@@ -59,7 +59,7 @@ ar-en-rtl/
 
 ## Install
 
-From GitHub (the repository is private, so your GitHub sign-in needs access to it):
+From GitHub:
 
 ```powershell
 claude plugin marketplace add ahmedfahim-Cob/ar-en-rtl
